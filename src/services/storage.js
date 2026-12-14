@@ -137,7 +137,7 @@ export const storage = {
     const leaderCheck = storage.checkMemberActiveGroup(leaderRoll);
     if (leaderCheck.isEnrolled) {
       return {
-        error: `Group Leader (Roll No: ${leaderRoll}) pehle se hi active group "${leaderCheck.groupName}" me registered hain! Jab tak wo project complete nahi ho jata, tab tak aap naya group nahi bana sakte.`
+        error: `The Group Leader (Roll No: ${leaderRoll}) is already registered in the active group "${leaderCheck.groupName}". They cannot create another group until that project is complete.`
       };
     }
 
@@ -149,7 +149,7 @@ export const storage = {
 
       if (allRolls.includes(mRoll)) {
         return {
-          error: `Roll Number "${mRoll}" is group me duplicate hai! Leader aur sabhi members ke Roll Numbers alag-alag hone chahiye.`
+          error: `Roll Number "${mRoll}" is duplicated. The Group Leader and all members must have unique roll numbers.`
         };
       }
       allRolls.push(mRoll);
@@ -158,7 +158,7 @@ export const storage = {
       const memberCheck = storage.checkMemberActiveGroup(mRoll);
       if (memberCheck.isEnrolled) {
         return {
-          error: `Member "${m.name}" (Roll No: ${mRoll}) already active group "${memberCheck.groupName}" ka hissa hai! Jab tak pehla project complete nahi ho jata, tab tak ye kisi dusre group me add nahi ho sakte.`
+          error: `Member "${m.name}" (Roll No: ${mRoll}) already belongs to the active group "${memberCheck.groupName}". They cannot join another group until that project is complete.`
         };
       }
     }
@@ -245,17 +245,17 @@ export const storage = {
 
     // 1. Check if already in current group
     if (group.leader?.rollNo?.toUpperCase() === newRoll) {
-      return { error: `Roll No. "${newRoll}" is group ke Leader ka roll number hai!` };
+      return { error: `Roll No. "${newRoll}" belongs to the Group Leader.` };
     }
     if ((group.members || []).some(m => m.rollNo?.toUpperCase() === newRoll)) {
-      return { error: `Roll No. "${newRoll}" pehle se hi is group me registered hai!` };
+      return { error: `Roll No. "${newRoll}" is already registered in this group.` };
     }
 
     // 2. Strict Rule: Verify member is not active in another incomplete group
     const activeCheck = storage.checkMemberActiveGroup(newRoll, groupId);
     if (activeCheck.isEnrolled) {
       return {
-        error: `Roll No. "${newRoll}" already active group "${activeCheck.groupName}" me enrolled hai! Ek member dusre group me tab tak add nahi ho sakta jab tak unka pehla project complete na ho jaye.`
+        error: `Roll No. "${newRoll}" is already enrolled in the active group "${activeCheck.groupName}". A member cannot join another group until that project is complete.`
       };
     }
 

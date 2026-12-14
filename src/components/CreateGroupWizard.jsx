@@ -75,7 +75,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
             Project Group Registration Application
           </h3>
           <p className="text-xs text-slate-600 mt-2 leading-relaxed">
-            R&D Lab Protocol ke anusaar, project registration application <strong>keval verified Group Leader</strong> ke dwara hi submit ki ja sakti hai, jise Faculty / HOD approve karenge.
+            Under R&amp;D Lab protocol, project registration applications can only be submitted by a <strong>verified Group Leader</strong> and must be approved by Faculty / HOD.
           </p>
           <div className="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-200 text-xs text-slate-600">
             <span>Aapka Active Role: </span>
@@ -148,7 +148,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
         return false;
       }
       if (!leaderRollNo.trim()) {
-        setError('Leader Roll Number is strictly COMPULSORY (अनिवार्य)!');
+        setError('The Group Leader roll number is required.');
         return false;
       }
 
@@ -156,7 +156,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
       const leaderCheck = storage.checkMemberActiveGroup(leaderRollNo);
       if (leaderCheck.isEnrolled) {
         setError(
-          `Leader (Roll No: ${leaderRollNo.toUpperCase()}) pehle se hi active group "${leaderCheck.groupName}" (${leaderCheck.projectTitle}) me registered hain! Jab tak wo project complete nahi ho jata, tab tak aap naya group create ya join nahi kar sakte.`
+          `The Group Leader (Roll No: ${leaderRollNo.toUpperCase()}) is already registered in the active group "${leaderCheck.groupName}" (${leaderCheck.projectTitle}). They cannot create or join another group until that project is complete.`
         );
         return false;
       }
@@ -197,19 +197,19 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
         if (!m.name.trim() && !m.rollNo.trim()) continue; // skip blank row
 
         if (m.name.trim() && !m.rollNo.trim()) {
-          setError(`Member #${i + 1} (${m.name}) ka Roll Number compulsory hai! Please enter roll number.`);
+          setError(`A roll number is required for Member #${i + 1} (${m.name}).`);
           return false;
         }
 
         const mRoll = m.rollNo.trim().toUpperCase();
 
         if (mRoll === leaderCleanRoll) {
-          setError(`Member #${i + 1} (${m.name}) ka Roll Number Leader ke Roll Number (${leaderCleanRoll}) se match kar raha hai! Duplicate roll number allowed nahi hai.`);
+          setError(`Member #${i + 1} (${m.name}) has the same roll number as the Group Leader (${leaderCleanRoll}). Duplicate roll numbers are not allowed.`);
           return false;
         }
 
         if (seenRolls.includes(mRoll)) {
-          setError(`Roll Number "${mRoll}" duplicate hai! Har member ka Roll Number unique hona chahiye.`);
+          setError(`Roll Number "${mRoll}" is duplicated. Each member must have a unique roll number.`);
           return false;
         }
         seenRolls.push(mRoll);
@@ -218,7 +218,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
         const memberCheck = storage.checkMemberActiveGroup(mRoll);
         if (memberCheck.isEnrolled) {
           setError(
-            `Member "${m.name}" (Roll No: ${mRoll}) already active group "${memberCheck.groupName}" ka hissa hai! Jab tak pehla project complete nahi ho jata, tab tak ye dusre group me add nahi ho sakte.`
+            `Member "${m.name}" (Roll No: ${mRoll}) already belongs to the active group "${memberCheck.groupName}". They cannot join another group until that project is complete.`
           );
           return false;
         }
@@ -342,9 +342,9 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
                   <UserCheck className="w-3.5 h-3.5 text-blue-700" />
                   <span>Authenticated Leader: {currentUser.name} ({currentUser.rollNo})</span>
                 </div>
-                <h3 className="text-base font-bold text-slate-900">Step 1: Group Leader Credentials (ग्रुप लीडर की जानकारी)</h3>
+                <h3 className="text-base font-bold text-slate-900">Step 1: Group Leader Credentials</h3>
                 <p className="text-xs text-slate-500">
-                  Yeh application aapke verified leader credentials ke tehat Faculty / HOD ko approval ke liye submit hogi.
+                  This application will be submitted to Faculty / HOD for approval using your verified leader credentials.
                 </p>
               </div>
 
@@ -413,7 +413,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
               <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 flex items-start gap-2">
                 <Lock className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
                 <span>
-                  <strong>Strict Group Enrollment Policy:</strong> Ek member ya leader ek samay me keval ek active project ka hissa ho sakta hai. Pehla group complete hone ke baad hi agle group me add ho sakte hain.
+                  <strong>Strict Group Enrollment Policy:</strong> A member or leader may belong to only one active project at a time. They may join another group after their current project is complete.
                 </span>
               </div>
             </div>
@@ -423,7 +423,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
           {step === 2 && (
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-base font-bold text-slate-900">Step 2: Project Title & Group Name (प्रोजेक्ट और ग्रुप का नाम)</h3>
+                <h3 className="text-base font-bold text-slate-900">Step 2: Project Title &amp; Group Name</h3>
                 <p className="text-xs text-slate-500">Official identification for your R&D lab team.</p>
               </div>
 
@@ -464,7 +464,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
           {step === 3 && (
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-base font-bold text-slate-900">Step 3: Real-Life Problem Statement (रियल लाइफ में क्या प्रॉब्लम सॉल्व कर रहा है)</h3>
+                <h3 className="text-base font-bold text-slate-900">Step 3: Real-Life Problem Statement</h3>
                 <p className="text-xs text-slate-500">Explain the core pain-point, challenge, or human problem your hardware project solves.</p>
               </div>
 
@@ -495,7 +495,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
           {step === 4 && (
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="border-b border-slate-100 pb-3">
-                <h3 className="text-base font-bold text-slate-900">Step 4: Real-Life Application & Impact (रियल लाइफ एप्लीकेशन क्या है)</h3>
+                <h3 className="text-base font-bold text-slate-900">Step 4: Real-Life Application &amp; Impact</h3>
                 <p className="text-xs text-slate-500">Specify where, by whom, and in which industry or society your project will be deployed.</p>
               </div>
 
@@ -520,9 +520,9 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Step 5: Group Team Members (ग्रुप के सदस्य)</h3>
+                  <h3 className="text-base font-bold text-slate-900">Step 5: Group Team Members</h3>
                   <p className="text-xs text-slate-500">
-                    Leader keval members ko kam ya jyada kar sakega. Har member ka Roll No. compulsory hai.
+                    The Group Leader can add or remove team members. Every member must provide a roll number.
                   </p>
                 </div>
                 <button
@@ -539,7 +539,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
               <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-start gap-2">
                 <Lock className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
                 <span>
-                  <strong>Strict Verification:</strong> Agar koi member pehle se kisi doosre active project me enrolled hai, toh system use add nahi hone dega jab tak unka pehla project complete na ho jaye.
+                  <strong>Strict Verification:</strong> A member already enrolled in another active project cannot be added until that project is complete.
                 </span>
               </div>
 
@@ -615,7 +615,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
             <div className="space-y-4 animate-in fade-in duration-200">
               <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">Step 6: Components Requisition (कंपोनेंट्स की लिस्ट)</h3>
+                  <h3 className="text-base font-bold text-slate-900">Step 6: Component Requisition</h3>
                   <p className="text-xs text-slate-500">Register required sensors, microcontrollers, and hardware modules.</p>
                 </div>
                 <button
@@ -634,7 +634,7 @@ export const CreateGroupWizard = ({ isOpen, onClose, onGroupCreated, onOpenLogin
                 <div>
                   <span className="font-bold">R&D Lab Protocol Notice:</span>
                   <p className="mt-0.5 text-amber-800">
-                    Ek baar component add hone ke baad student ya leader use delete nahi kar sakta. Keval naye component add kar sakte hain ya replace kar sakte hain. Component ko eliminate keval Faculty ya HOD kar sakte hain.
+                    Students and Group Leaders cannot delete a component after it has been added. They may add or replace components. Only Faculty or HOD can eliminate a component.
                   </p>
                 </div>
               </div>

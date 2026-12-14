@@ -152,13 +152,13 @@ export const GroupDetailModal = ({
 
     // Check if roll number matches group leader
     if (group.leader?.rollNo && group.leader.rollNo.toUpperCase() === cleanRoll) {
-      setMemberError(`Roll No. "${cleanRoll}" is group ke Leader ka roll number hai!`);
+      setMemberError(`Roll No. "${cleanRoll}" belongs to the Group Leader.`);
       return;
     }
 
     // Check if already in current group members
     if ((group.members || []).some(m => m.rollNo && m.rollNo.toUpperCase() === cleanRoll)) {
-      setMemberError(`Roll No. "${cleanRoll}" pehle se hi is group me add hai!`);
+      setMemberError(`Roll No. "${cleanRoll}" is already in this group.`);
       return;
     }
 
@@ -166,7 +166,7 @@ export const GroupDetailModal = ({
     const activeCheck = storage.checkMemberActiveGroup(cleanRoll, group.id);
     if (activeCheck.isEnrolled) {
       setMemberError(
-        `Roll No. "${cleanRoll}" already active group "${activeCheck.groupName}" (${activeCheck.projectTitle}) me enrolled hai! Ek member dusre group me tab tak add nahi ho sakta jab tak unka pehla project complete na ho jaye.`
+        `Roll No. "${cleanRoll}" is already enrolled in the active group "${activeCheck.groupName}" (${activeCheck.projectTitle}). A member cannot join another group until that project is complete.`
       );
       return;
     }
@@ -558,7 +558,7 @@ export const GroupDetailModal = ({
                       Project Team Members & Compulsory Roll Numbers
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Har member ka Roll No. compulsari h dalna. Member ko kam ya jyada keval Group Leader kar sakta h.
+                      Every member must provide a roll number. Only the Group Leader can add or remove members.
                     </p>
                   </div>
 
@@ -717,11 +717,11 @@ export const GroupDetailModal = ({
                 <ShieldAlert className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                 <div>
                   <strong className="block text-amber-950 font-bold">
-                    Strict Component Tracking Protocol (कम्पोनेंट नियम)
+                    Strict Component Tracking Protocol
                   </strong>
                   <span>
-                    Ek baar component add hone ke baad group use hata nahi sakta, keval naye add ya replace kar sakta hai.
-                    Components ko ELIMINATE keval Faculty ya HOD kar sakte hain. Sabhi actions ka audit log public rehta hai.
+                    Once added, a component cannot be deleted by the group; it can only be added or replaced.
+                    Only Faculty or HOD may eliminate components. The audit log is public.
                   </span>
                 </div>
               </div>
@@ -1045,7 +1045,7 @@ export const GroupDetailModal = ({
               {/* Component Audit History Trail (Visible to all) */}
               <div className="pt-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                  Component Audit History (पब्लिक हिस्ट्री लॉग)
+                  Component Audit History (Public Log)
                 </h4>
                 <div className="border border-slate-200 rounded-2xl bg-slate-50/50 p-4 space-y-2.5 max-h-56 overflow-y-auto">
                   {(group.componentHistory || []).map((entry) => (
@@ -1243,7 +1243,7 @@ export const GroupDetailModal = ({
               {/* Attendance Log Table */}
               <div>
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                  Lab Attendance & Hours Log Table (लैब में आने-जाने का रिकॉर्ड)
+                  Lab Attendance & Hours Log Table
                 </h4>
 
                 <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
@@ -1251,8 +1251,8 @@ export const GroupDetailModal = ({
                     <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                       <tr>
                         <th className="py-2.5 px-3">Date</th>
-                        <th className="py-2.5 px-3">Entry Time (आए थे)</th>
-                        <th className="py-2.5 px-3">Exit Time (गए थे)</th>
+                        <th className="py-2.5 px-3">Entry Time</th>
+                        <th className="py-2.5 px-3">Exit Time</th>
                         <th className="py-2.5 px-3">Duration</th>
                         <th className="py-2.5 px-3">Activity & Work Performed</th>
                         <th className="py-2.5 px-3">Attended By</th>
