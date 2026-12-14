@@ -1,7 +1,7 @@
 {
-  "name": "DRONACHARYA R&D LAB MANAGEMENT",
-  "short_name": "Dronacharya Lab",
-  "description": "Bundelkhand Institute of Engineering and Technology, Jhansi - R&D Lab Management Official App",
+  "name": "Dronacharya Club",
+  "short_name": "Dronacharya Club",
+  "description": "Dronacharya Club - research projects, faculty approvals, hardware requisitions, and laboratory attendance.",
   "start_url": "./",
   "id": "./",
   "scope": "./",

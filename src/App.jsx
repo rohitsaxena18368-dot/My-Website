@@ -44,6 +44,37 @@ export function App() {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
+  useEffect(() => {
+    let active = true;
+    let hasReportedStorageError = false;
+    const loadSharedGroups = async () => {
+      try {
+        const sharedGroups = await storage.loadGroups();
+        if (!active) return;
+        hasReportedStorageError = false;
+        setGroups(sharedGroups);
+        setSelectedGroup((current) =>
+          current ? sharedGroups.find((group) => group.id === current.id) || null : null
+        );
+      } catch (error) {
+        if (active && !hasReportedStorageError) {
+          hasReportedStorageError = true;
+          showToast(`Shared project storage is unavailable: ${error.message}`);
+        }
+      }
+    };
+    const handleSyncError = (event) => showToast(event.detail.message);
+
+    loadSharedGroups();
+    const refreshInterval = window.setInterval(loadSharedGroups, 30000);
+    window.addEventListener('shared-groups-sync-error', handleSyncError);
+    return () => {
+      active = false;
+      window.clearInterval(refreshInterval);
+      window.removeEventListener('shared-groups-sync-error', handleSyncError);
+    };
+  }, []);
+
   const refreshGroups = () => {
     const updated = storage.getGroups();
     setGroups(updated);
@@ -66,14 +97,14 @@ export function App() {
     return result;
   };
 
-  const handleApproveGroup = (groupId, remarks) => {
-    storage.approveGroup(groupId, remarks, currentUser);
+  const handleApproveGroup = async (groupId, remarks, password) => {
+    await storage.approveGroup(groupId, remarks, currentUser, password);
     refreshGroups();
     showToast("✅ Project Group Application APPROVED! Group is now officially formed and active.");
   };
 
-  const handleRejectGroup = (groupId, reason) => {
-    storage.rejectGroup(groupId, reason, currentUser);
+  const handleRejectGroup = async (groupId, reason, password) => {
+    await storage.rejectGroupWithPassword(groupId, reason, currentUser, password);
     refreshGroups();
     showToast("❌ Project Group Application rejected by Department.");
   };

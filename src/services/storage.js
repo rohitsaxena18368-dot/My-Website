@@ -1,4 +1,5 @@
 import { INITIAL_GROUPS, DEMO_USERS } from '../data/mockData.js';
+import { supabase } from './supabase';
 
 const STORAGE_KEY_GROUPS = 'dronacharya_rd_groups_v3';
 const STORAGE_KEY_USER = 'dronacharya_rd_current_user_v3';
@@ -19,6 +20,81 @@ export const DEFAULT_FACULTY_ROSTER = {
 
 const isBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
 let memoryStore = {};
+
+const cacheGroups = (groups) => {
+  if (isBrowser) {
+    localStorage.setItem(STORAGE_KEY_GROUPS, JSON.stringify(groups));
+  } else {
+    memoryStore[STORAGE_KEY_GROUPS] = JSON.stringify(groups);
+  }
+};
+
+const reportSyncError = (error) => {
+  console.error('Shared project data could not be synchronized:', error);
+  if (isBrowser) {
+    window.dispatchEvent(new CustomEvent('shared-groups-sync-error', {
+      detail: { message: error.message || 'Shared project data could not be synchronized.' }
+    }));
+  }
+};
+
+const syncGroups = async (groups) => {
+  const { data: existingRows, error: loadError } = await supabase.from('groups').select('id');
+  if (loadError) throw loadError;
+  const existingIds = new Set(existingRows.map((row) => row.id));
+
+  for (const group of groups) {
+    const row = {
+      id: group.id,
+      status: group.status,
+      document: group
+    };
+
+    if (existingIds.has(group.id)) {
+      const { error } = await supabase
+        .from('groups')
+        .update({ document: group })
+        .eq('id', group.id);
+      if (error) throw error;
+      continue;
+    }
+
+    const { error: insertError } = await supabase.from('groups').insert(row);
+    if (!insertError) continue;
+    if (insertError.code !== '23505') throw insertError;
+
+    const { error: updateError } = await supabase
+      .from('groups')
+      .update({ document: group })
+      .eq('id', group.id);
+    if (updateError) throw updateError;
+  }
+};
+
+const invokeApprovalAction = async (action, groupId, reason, approver, password) => {
+  const { data, error } = await supabase.functions.invoke('group-approval', {
+    body: {
+      action,
+      groupId,
+      ...(action === 'approve' ? { remarks: reason } : { reason }),
+      approver: { name: approver.name, role: approver.roleLabel || approver.role },
+      password
+    }
+  });
+  if (error) {
+    let responseError;
+    try {
+      responseError = (await error.context?.json())?.error;
+    } catch {
+      responseError = null;
+    }
+    throw new Error(responseError || error.message || 'The approval service could not be reached.');
+  }
+
+  const groups = storage.getGroups().map((group) => group.id === groupId ? data.group : group);
+  cacheGroups(groups);
+  return data.group;
+};
 
 // Defensive helper: guarantees every group has valid arrays & required objects
 const sanitizeGroup = (g) => {
@@ -41,6 +117,22 @@ const sanitizeGroup = (g) => {
 };
 
 export const storage = {
+  loadGroups: async () => {
+    const { data, error } = await supabase
+      .from('groups')
+      .select('id,status,document')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+
+    const groups = data.map((row) => sanitizeGroup({
+      ...row.document,
+      id: row.id,
+      status: row.status
+    })).filter(Boolean);
+    cacheGroups(groups);
+    return groups;
+  },
+
   getGroups: () => {
     try {
       if (isBrowser) {
@@ -71,14 +163,23 @@ export const storage = {
 
   saveGroups: (groups) => {
     try {
-      if (isBrowser) {
-        localStorage.setItem(STORAGE_KEY_GROUPS, JSON.stringify(groups));
-      } else {
-        memoryStore[STORAGE_KEY_GROUPS] = JSON.stringify(groups);
-      }
+      cacheGroups(groups);
+      return syncGroups(groups).catch((error) => {
+        reportSyncError(error);
+        return false;
+      });
     } catch (e) {
-      console.error('Error saving groups to localStorage:', e);
+      reportSyncError(e);
+      return Promise.resolve(false);
     }
+  },
+
+  approveGroup: async (groupId, remarks, approver, password) => {
+    return invokeApprovalAction('approve', groupId, remarks, approver, password);
+  },
+
+  rejectGroupWithPassword: async (groupId, reason, approver, password) => {
+    return invokeApprovalAction('reject', groupId, reason, approver, password);
   },
 
   getGroupById: (id) => {
@@ -450,55 +551,6 @@ export const storage = {
         role: facultyUser.roleLabel || facultyUser.role,
         reason: reason || 'Administrative decision by Department Board',
         date: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
-      }
-    };
-
-    groups[index] = updated;
-    storage.saveGroups(groups);
-    return updated;
-  },
-
-  // Faculty or HOD ONLY: Approve group application so it officially forms & enters in-progress status
-  approveGroup: (groupId, remarks, facultyUser) => {
-    const groups = storage.getGroups();
-    const index = groups.findIndex((g) => g.id === groupId);
-    if (index === -1) return null;
-
-    const group = groups[index];
-    const updated = {
-      ...group,
-      status: 'in-progress',
-      approval: {
-        ...(group.approval || {}),
-        approvedBy: facultyUser.name,
-        approvedRole: facultyUser.roleLabel || (facultyUser.role === 'hod' ? 'Head of Department (HOD)' : 'Faculty Project Guide'),
-        approvedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-        remarks: remarks || 'Project proposal approved for laboratory prototyping & hardware fabrication.'
-      }
-    };
-
-    groups[index] = updated;
-    storage.saveGroups(groups);
-    return updated;
-  },
-
-  // Faculty or HOD ONLY: Decline/Reject group application
-  rejectGroup: (groupId, reason, facultyUser) => {
-    const groups = storage.getGroups();
-    const index = groups.findIndex((g) => g.id === groupId);
-    if (index === -1) return null;
-
-    const group = groups[index];
-    const updated = {
-      ...group,
-      status: 'rejected',
-      currentlyInLab: false,
-      approval: {
-        ...(group.approval || {}),
-        rejectedBy: facultyUser.name,
-        rejectedRole: facultyUser.roleLabel || (facultyUser.role === 'hod' ? 'Head of Department (HOD)' : 'Faculty Project Guide'),
-        rejectedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-        rejectionReason: reason || 'Project proposal does not meet hardware lab research criteria.'
       }
     };
 
