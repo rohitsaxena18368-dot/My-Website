@@ -1,4 +1,4 @@
-import { INITIAL_GROUPS, DEMO_USERS } from '../data/mockData.js';
+import { INITIAL_GROUPS, DEMO_USERS } from './data/mockData.js';
 
 const STORAGE_KEY_GROUPS = 'dronacharya_rd_groups_v3';
 const STORAGE_KEY_USER = 'dronacharya_rd_current_user_v3';
