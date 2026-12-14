@@ -3,9 +3,10 @@ import { Users, FlaskConical, CheckCircle2, Clock, Cpu, ShieldAlert } from 'luci
 
 export const DashboardStats = ({ groups, onFilterClick, activeFilter }) => {
   const totalGroups = groups.length;
+  const pendingApproval = groups.filter(g => g.status === 'pending-approval').length;
   const inProgress = groups.filter(g => g.status === 'in-progress').length;
   const completed = groups.filter(g => g.status === 'completed').length;
-  const eliminated = groups.filter(g => g.status === 'eliminated').length;
+  const eliminated = groups.filter(g => g.status === 'eliminated' || g.status === 'rejected').length;
   const currentlyInLab = groups.filter(g => g.currentlyInLab).length;
 
   const totalComponents = groups.reduce((acc, g) => {
@@ -15,15 +16,24 @@ export const DashboardStats = ({ groups, onFilterClick, activeFilter }) => {
   const stats = [
     {
       id: 'all',
-      label: 'Registered Research Groups',
+      label: 'All Project Proposals',
       count: totalGroups,
       icon: Users,
       color: 'blue',
       description: 'Departmental project dossiers'
     },
     {
+      id: 'pending-approval',
+      label: 'Pending Faculty Review',
+      count: pendingApproval,
+      icon: Clock,
+      color: 'amber',
+      pulse: pendingApproval > 0,
+      description: 'Awaiting Faculty/HOD approval'
+    },
+    {
       id: 'in-progress',
-      label: 'Prototyping In-Progress',
+      label: 'Approved & Active',
       count: inProgress,
       icon: FlaskConical,
       color: 'sky',
@@ -39,7 +49,7 @@ export const DashboardStats = ({ groups, onFilterClick, activeFilter }) => {
     },
     {
       id: 'in-lab',
-      label: 'Active Lab Sessions Now',
+      label: 'Active Lab Sessions',
       count: currentlyInLab,
       icon: Clock,
       color: 'amber',
@@ -48,16 +58,16 @@ export const DashboardStats = ({ groups, onFilterClick, activeFilter }) => {
     },
     {
       id: 'eliminated',
-      label: 'Administrative Archive',
+      label: 'Eliminated / Declined',
       count: eliminated,
       icon: ShieldAlert,
       color: 'rose',
-      description: 'Board eliminated projects'
+      description: 'Board declined projects'
     }
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 my-6">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 my-6">
       {stats.map((item) => {
         const Icon = item.icon;
         const isActive = activeFilter === item.id;

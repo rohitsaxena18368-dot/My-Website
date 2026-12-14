@@ -7,15 +7,16 @@ import { GroupCard } from './components/GroupCard';
 import { GroupDetailModal } from './components/GroupDetailModal';
 import { CreateGroupWizard } from './components/CreateGroupWizard';
 import { LoginModal } from './components/LoginModal';
+import { FacultyRosterModal } from './components/FacultyRosterModal';
 import { LabAttendanceBoard } from './components/LabAttendanceBoard';
 import logoImg from './assets/logo.jpg';
-import { 
-  PlusCircle, 
-  Search, 
-  FlaskConical, 
-  Filter, 
-  Sparkles, 
-  BookOpen, 
+import {
+  PlusCircle,
+  Search,
+  FlaskConical,
+  Filter,
+  Sparkles,
+  BookOpen,
   ShieldCheck,
   CheckCircle,
   HelpCircle,
@@ -31,6 +32,7 @@ export function App() {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [isRosterOpen, setIsRosterOpen] = useState(false);
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState('');
@@ -59,9 +61,21 @@ export function App() {
       return result;
     }
     refreshGroups();
-    showToast(`Project group "${result.groupName}" successfully registered!`);
+    showToast(`Project group application "${result.groupName}" submitted! Awaiting Faculty/HOD approval.`);
     setSelectedGroup(result);
     return result;
+  };
+
+  const handleApproveGroup = (groupId, remarks) => {
+    storage.approveGroup(groupId, remarks, currentUser);
+    refreshGroups();
+    showToast("✅ Project Group Application APPROVED! Group is now officially formed and active.");
+  };
+
+  const handleRejectGroup = (groupId, reason) => {
+    storage.rejectGroup(groupId, reason, currentUser);
+    refreshGroups();
+    showToast("❌ Project Group Application rejected by Department.");
   };
 
   const handleUpdateGroup = (groupId, updates) => {
@@ -137,10 +151,10 @@ export function App() {
       const matchLeaderRoll = g.leader?.rollNo?.toLowerCase().includes(term);
       const matchProblem = g.realLifeProblem?.toLowerCase().includes(term);
       const matchApp = g.realLifeApplication?.toLowerCase().includes(term);
-      const matchMember = (g.members || []).some(m => 
+      const matchMember = (g.members || []).some(m =>
         m.name?.toLowerCase().includes(term) || m.rollNo?.toLowerCase().includes(term)
       );
-      const matchComp = (g.components || []).some(c => 
+      const matchComp = (g.components || []).some(c =>
         c.name?.toLowerCase().includes(term)
       );
 
@@ -150,10 +164,11 @@ export function App() {
     if (!matchesSearch) return false;
 
     // Filter by tab
+    if (activeFilter === 'pending-approval') return g.status === 'pending-approval';
     if (activeFilter === 'in-progress') return g.status === 'in-progress';
     if (activeFilter === 'completed') return g.status === 'completed';
     if (activeFilter === 'in-lab') return g.currentlyInLab;
-    if (activeFilter === 'eliminated') return g.status === 'eliminated';
+    if (activeFilter === 'eliminated') return g.status === 'eliminated' || g.status === 'rejected';
 
     return true; // 'all'
   });
@@ -172,6 +187,7 @@ export function App() {
       <Navbar
         onOpenCreateGroup={() => setIsCreateOpen(true)}
         onOpenLogin={() => setIsLoginOpen(true)}
+        onOpenRoster={() => setIsRosterOpen(true)}
         groups={groups}
         searchTerm={searchTerm}
         setSearchTerm={setSearchTerm}
@@ -258,12 +274,38 @@ export function App() {
 
       {/* Main Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-1 w-full">
-        
+
         {/* Live Lab Attendance Real-Time Board */}
         <LabAttendanceBoard
           groups={groups}
           onSelectGroup={(g) => setSelectedGroup(g)}
         />
+
+        {/* Faculty / HOD Action Required Banner */}
+        {isFaculty && groups.filter(g => g.status === 'pending-approval').length > 0 && (
+          <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-400 text-slate-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs animate-in fade-in duration-200">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold flex-shrink-0 shadow-xs">
+                <Clock className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <h4 className="font-bold text-sm text-slate-900 flex items-center gap-2">
+                  <span>Faculty / HOD Action: {groups.filter(g => g.status === 'pending-approval').length} Project Proposal(s) Awaiting Review</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-600 text-white font-bold">Pending Approval</span>
+                </h4>
+                <p className="text-xs text-slate-600 mt-0.5">
+                  New student project groups have been submitted. Open dossiers to approve or reject them and grant laboratory clearance.
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={() => setActiveFilter('pending-approval')}
+              className="px-4 py-2 bg-[#071f3a] hover:bg-[#0c2e55] text-white text-xs font-bold rounded-xl transition shadow-xs flex-shrink-0"
+            >
+              Review Pending Applications Now &rarr;
+            </button>
+          </div>
+        )}
 
         {/* Section Header & Search / Filter Controls */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -283,7 +325,8 @@ export function App() {
           <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 sm:pb-0">
             {[
               { id: 'all', label: 'All Projects' },
-              { id: 'in-progress', label: 'Prototyping In-Progress' },
+              { id: 'pending-approval', label: `Pending Approval (${groups.filter(g => g.status === 'pending-approval').length})` },
+              { id: 'in-progress', label: 'Approved & Active' },
               { id: 'completed', label: 'Certified Completed' },
               { id: 'in-lab', label: 'Inside Lab Now' },
               { id: 'eliminated', label: 'Eliminated Archive' }
@@ -320,14 +363,14 @@ export function App() {
               <FlaskConical className="w-7 h-7 text-[#071f3a]" />
             </div>
             <h3 className="text-base font-bold text-slate-900 font-display">
-              {groups.length === 0 
-                ? 'Departmental Project Ledger is Currently Empty' 
+              {groups.length === 0
+                ? 'Departmental Project Ledger is Currently Empty'
                 : 'No Matching Research Dossiers Found'}
             </h3>
             <p className="text-xs text-slate-500 mt-2 leading-relaxed max-w-sm mx-auto">
-              {groups.length === 0 
-                ? 'No project groups are currently registered in the database. Research leaders can authenticate and register their innovative hardware projects.' 
-                : searchTerm 
+              {groups.length === 0
+                ? 'No project groups are currently registered in the database. Research leaders can authenticate and register their innovative hardware projects.'
+                : searchTerm
                 ? `No group matched your search query "${searchTerm}". Please refine your search criteria.`
                 : 'No projects match this departmental filter.'}
             </p>
@@ -385,17 +428,26 @@ export function App() {
         onCompleteProject={handleCompleteProject}
         onEliminateGroup={handleEliminateGroup}
         onRestoreGroup={handleRestoreGroup}
+        onApproveGroup={handleApproveGroup}
+        onRejectGroup={handleRejectGroup}
       />
 
       <CreateGroupWizard
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
         onGroupCreated={handleCreateGroup}
+        onOpenLogin={() => setIsLoginOpen(true)}
       />
 
       <LoginModal
         isOpen={isLoginOpen}
         onClose={() => setIsLoginOpen(false)}
+        onOpenRoster={() => setIsRosterOpen(true)}
+      />
+
+      <FacultyRosterModal
+        isOpen={isRosterOpen}
+        onClose={() => setIsRosterOpen(false)}
       />
     </div>
   );

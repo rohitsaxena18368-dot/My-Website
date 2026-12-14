@@ -1,12 +1,12 @@
 import React from 'react';
-import { 
-  Users, 
-  Cpu, 
-  Clock, 
-  CheckCircle2, 
-  FileText, 
-  PlayCircle, 
-  ChevronRight, 
+import {
+  Users,
+  Cpu,
+  Clock,
+  CheckCircle2,
+  FileText,
+  PlayCircle,
+  ChevronRight,
   AlertCircle,
   ShieldAlert,
   ArrowRight
@@ -44,7 +44,17 @@ export const GroupCard = ({ group, onSelectGroup }) => {
                 </span>
               )}
 
-              {isCompleted ? (
+              {group.status === 'pending-approval' ? (
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                  <Clock className="w-3 h-3 text-amber-600" />
+                  <span>Pending Approval</span>
+                </span>
+              ) : group.status === 'rejected' ? (
+                <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                  <ShieldAlert className="w-3 h-3 text-rose-600" />
+                  <span>Proposal Rejected</span>
+                </span>
+              ) : isCompleted ? (
                 <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                   <span>Completed</span>

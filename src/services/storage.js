@@ -1,10 +1,44 @@
-import { INITIAL_GROUPS, DEMO_USERS } from './data/mockData.js';
+import { INITIAL_GROUPS, DEMO_USERS } from '../data/mockData.js';
 
 const STORAGE_KEY_GROUPS = 'dronacharya_rd_groups_v3';
 const STORAGE_KEY_USER = 'dronacharya_rd_current_user_v3';
+const STORAGE_KEY_FACULTY_ROSTER = 'biet_faculty_roster_v3';
+
+export const DEFAULT_FACULTY_ROSTER = {
+  hodEmails: [
+    { email: 'dcdhubkarya@bietjhs.ac.in', name: 'Dr. D.C. Dhubkarya', department: 'Department of Electronics & Communication Engg.' },
+    { email: 'hod.ece@bietjhs.ac.in', name: 'Dr. D.C. Dhubkarya (HOD ECE)', department: 'Department of Electronics & Communication Engg.' },
+    { email: 'hod@bietjhs.ac.in', name: 'Dr. D.C. Dhubkarya (HOD)', department: 'Department of Electronics & Communication Engg.' }
+  ],
+  facultyEmails: [
+    { email: 'shahnajayub@bietjhs.ac.in', name: 'Dr. Shahnaj Ayub', department: 'Department of Electronics & Communication Engg.' },
+    { email: 'faculty@bietjhs.ac.in', name: 'Dr. Shahnaj Ayub (Faculty Guide)', department: 'Department of Electronics & Communication Engg.' },
+    { email: 'guide@bietjhs.ac.in', name: 'Dr. Shahnaj Ayub', department: 'Central R&D Laboratory' }
+  ]
+};
 
 const isBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
 let memoryStore = {};
+
+// Defensive helper: guarantees every group has valid arrays & required objects
+const sanitizeGroup = (g) => {
+  if (!g || typeof g !== 'object') return null;
+  return {
+    ...g,
+    id: g.id || `grp-${Date.now()}`,
+    groupName: g.groupName || 'Project Group',
+    projectTitle: g.projectTitle || 'Hardware Project',
+    realLifeProblem: g.realLifeProblem || 'Problem description pending.',
+    realLifeApplication: g.realLifeApplication || 'Application details pending.',
+    leader: g.leader || { name: 'Student Leader', rollNo: 'N/A' },
+    members: Array.isArray(g.members) ? g.members : [],
+    components: Array.isArray(g.components) ? g.components : [],
+    componentHistory: Array.isArray(g.componentHistory) ? g.componentHistory : [],
+    labAttendance: Array.isArray(g.labAttendance) ? g.labAttendance : [],
+    status: g.status || 'pending-approval',
+    currentlyInLab: !!g.currentlyInLab
+  };
+};
 
 export const storage = {
   getGroups: () => {
@@ -17,11 +51,17 @@ export const storage = {
 
         const data = localStorage.getItem(STORAGE_KEY_GROUPS);
         if (data) {
-          return JSON.parse(data);
+          const parsed = JSON.parse(data);
+          if (Array.isArray(parsed)) {
+            return parsed.map(sanitizeGroup).filter(Boolean);
+          }
         }
         localStorage.setItem(STORAGE_KEY_GROUPS, JSON.stringify(INITIAL_GROUPS));
       } else {
-        if (memoryStore[STORAGE_KEY_GROUPS]) return JSON.parse(memoryStore[STORAGE_KEY_GROUPS]);
+        if (memoryStore[STORAGE_KEY_GROUPS]) {
+          const parsed = JSON.parse(memoryStore[STORAGE_KEY_GROUPS]);
+          if (Array.isArray(parsed)) return parsed.map(sanitizeGroup).filter(Boolean);
+        }
       }
     } catch (e) {
       console.error('Error reading groups from localStorage:', e);
@@ -53,8 +93,8 @@ export const storage = {
     const groups = storage.getGroups();
 
     for (const group of groups) {
-      // Rule: Check only active groups (in-progress). Completed or eliminated groups do NOT block!
-      if (group.status !== 'in-progress') continue;
+      // Rule: Check only active groups (in-progress OR pending-approval). Completed, eliminated, or rejected groups do NOT block!
+      if (group.status !== 'in-progress' && group.status !== 'pending-approval') continue;
       if (excludeGroupId && group.id === excludeGroupId) continue;
 
       // Check if student is the Leader
@@ -125,7 +165,7 @@ export const storage = {
 
     const groups = storage.getGroups();
     const newId = `grp-${Date.now().toString(36)}`;
-    
+
     // Components formatting
     const formattedComponents = (groupPayload.components || []).map((comp, idx) => ({
       id: `comp-${Date.now()}-${idx}`,
@@ -167,7 +207,20 @@ export const storage = {
         rollNo: m.rollNo.trim().toUpperCase(),
         role: m.role ? m.role.trim() : 'Project Team Member'
       })),
-      status: 'in-progress',
+      status: 'pending-approval',
+      approval: {
+        submittedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        submittedByLeader: leaderUser.name.trim(),
+        submittedByLeaderRoll: leaderRoll,
+        approvedBy: null,
+        approvedRole: null,
+        approvedAt: null,
+        remarks: null,
+        rejectedBy: null,
+        rejectedRole: null,
+        rejectedAt: null,
+        rejectionReason: null
+      },
       currentlyInLab: false,
       components: formattedComponents,
       componentHistory: initialHistory,
@@ -405,6 +458,55 @@ export const storage = {
     return updated;
   },
 
+  // Faculty or HOD ONLY: Approve group application so it officially forms & enters in-progress status
+  approveGroup: (groupId, remarks, facultyUser) => {
+    const groups = storage.getGroups();
+    const index = groups.findIndex((g) => g.id === groupId);
+    if (index === -1) return null;
+
+    const group = groups[index];
+    const updated = {
+      ...group,
+      status: 'in-progress',
+      approval: {
+        ...(group.approval || {}),
+        approvedBy: facultyUser.name,
+        approvedRole: facultyUser.roleLabel || (facultyUser.role === 'hod' ? 'Head of Department (HOD)' : 'Faculty Project Guide'),
+        approvedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        remarks: remarks || 'Project proposal approved for laboratory prototyping & hardware fabrication.'
+      }
+    };
+
+    groups[index] = updated;
+    storage.saveGroups(groups);
+    return updated;
+  },
+
+  // Faculty or HOD ONLY: Decline/Reject group application
+  rejectGroup: (groupId, reason, facultyUser) => {
+    const groups = storage.getGroups();
+    const index = groups.findIndex((g) => g.id === groupId);
+    if (index === -1) return null;
+
+    const group = groups[index];
+    const updated = {
+      ...group,
+      status: 'rejected',
+      currentlyInLab: false,
+      approval: {
+        ...(group.approval || {}),
+        rejectedBy: facultyUser.name,
+        rejectedRole: facultyUser.roleLabel || (facultyUser.role === 'hod' ? 'Head of Department (HOD)' : 'Faculty Project Guide'),
+        rejectedAt: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+        rejectionReason: reason || 'Project proposal does not meet hardware lab research criteria.'
+      }
+    };
+
+    groups[index] = updated;
+    storage.saveGroups(groups);
+    return updated;
+  },
+
   restoreGroup: (groupId) => {
     const groups = storage.getGroups();
     const index = groups.findIndex((g) => g.id === groupId);
@@ -521,11 +623,17 @@ export const storage = {
         }
 
         const data = localStorage.getItem(STORAGE_KEY_USER);
-        if (data) return JSON.parse(data);
+        if (data) {
+          const parsed = JSON.parse(data);
+          if (parsed && typeof parsed === 'object' && parsed.name && parsed.role) {
+            return parsed;
+          }
+        }
         return null; // No default fake persona! Must be manually authenticated.
       }
     } catch (e) {
-      console.error(e);
+      console.error('Error reading current user:', e);
+      return null;
     }
     return null;
   },
@@ -548,6 +656,82 @@ export const storage = {
     } catch (e) {
       console.error(e);
     }
+  },
+
+  getFacultyRoster: () => {
+    try {
+      if (isBrowser) {
+        const data = localStorage.getItem(STORAGE_KEY_FACULTY_ROSTER);
+        if (data) {
+          const parsed = JSON.parse(data);
+          if (parsed && Array.isArray(parsed.hodEmails) && Array.isArray(parsed.facultyEmails)) {
+            return parsed;
+          }
+        }
+        localStorage.setItem(STORAGE_KEY_FACULTY_ROSTER, JSON.stringify(DEFAULT_FACULTY_ROSTER));
+      }
+    } catch (e) {
+      console.error('Error reading faculty roster:', e);
+    }
+    return DEFAULT_FACULTY_ROSTER;
+  },
+
+  saveFacultyRoster: (roster) => {
+    try {
+      if (isBrowser) {
+        localStorage.setItem(STORAGE_KEY_FACULTY_ROSTER, JSON.stringify(roster));
+      }
+    } catch (e) {
+      console.error('Error saving faculty roster:', e);
+    }
+  },
+
+  verifyEmailRole: (email) => {
+    if (!email || typeof email !== 'string') return { isAuthorized: false, role: 'guest' };
+    const cleanEmail = email.trim().toLowerCase();
+    const roster = storage.getFacultyRoster();
+
+    // 1. Check HOD list
+    const hodMatch = (roster.hodEmails || []).find(
+      (h) => h.email && h.email.trim().toLowerCase() === cleanEmail
+    );
+    if (hodMatch) {
+      return {
+        isAuthorized: true,
+        role: 'hod',
+        roleLabel: 'Head of Department (HOD) - Dr. D.C. Dhubkarya',
+        name: hodMatch.name || 'Dr. D.C. Dhubkarya',
+        department: hodMatch.department || 'Department of Electronics & Communication Engg.',
+        designation: 'Head of Department & Professor',
+        canEliminateGroups: true,
+        canEliminateComponents: true,
+        canApproveGroups: true
+      };
+    }
+
+    // 2. Check Faculty list
+    const facMatch = (roster.facultyEmails || []).find(
+      (f) => f.email && f.email.trim().toLowerCase() === cleanEmail
+    );
+    if (facMatch) {
+      return {
+        isAuthorized: true,
+        role: 'faculty',
+        roleLabel: 'Faculty Project Guide - Dr. Shahnaj Ayub',
+        name: facMatch.name || 'Dr. Shahnaj Ayub',
+        department: facMatch.department || 'Department of Electronics & Communication Engg.',
+        designation: 'Professor & Faculty Project Guide',
+        canEliminateGroups: true,
+        canEliminateComponents: true,
+        canApproveGroups: true
+      };
+    }
+
+    // Not in Faculty/HOD list -> Regular student (Leader or Member)
+    return {
+      isAuthorized: false,
+      role: 'student'
+    };
   },
 
   resetAllData: () => {

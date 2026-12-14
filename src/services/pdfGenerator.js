@@ -37,7 +37,7 @@ export const generateProjectSummaryPdf = (group) => {
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
   doc.text('Where Electronics Takes Flight • Drone Research, Avionics & Prototyping', (pageWidth / 2) + 8, 17, { align: 'center' });
-  
+
   doc.setFontSize(7.5);
   doc.setTextColor(203, 213, 225);
   doc.text('CENTRAL HARDWARE INNOVATION LAB • AICTE APPROVED • NAAC ACCREDITED', (pageWidth / 2) + 8, 22, { align: 'center' });
@@ -53,10 +53,18 @@ export const generateProjectSummaryPdf = (group) => {
   // Status Badge
   const isCompleted = group.status === 'completed';
   const isEliminated = group.status === 'eliminated';
+  const isPending = group.status === 'pending-approval';
+  const isRejected = group.status === 'rejected';
   let statusText = 'IN PROGRESS';
   let badgeColor = [2, 132, 199]; // Sky blue
 
-  if (isCompleted) {
+  if (isPending) {
+    statusText = 'PENDING APPROVAL';
+    badgeColor = [217, 119, 6]; // Amber
+  } else if (isRejected) {
+    statusText = 'PROPOSAL REJECTED';
+    badgeColor = [220, 38, 38]; // Red
+  } else if (isCompleted) {
     statusText = 'OFFICIALLY COMPLETED';
     badgeColor = [16, 185, 129]; // Emerald green
   } else if (isEliminated) {
@@ -294,14 +302,14 @@ export const generateProjectSummaryPdf = (group) => {
   doc.text('__________________________', 14 + colWidth + 10, currentY);
   doc.text('Faculty Project Guide', 14 + colWidth + 10, currentY + 4);
   doc.setFont('helvetica', 'normal');
-  doc.text('Prof. R.K. Verma (Verification)', 14 + colWidth + 10, currentY + 8);
+  doc.text('Dr. Shahnaj Ayub (Verification)', 14 + colWidth + 10, currentY + 8);
 
   // Signature 3
   doc.setFont('helvetica', 'bold');
   doc.text('__________________________', 14 + (colWidth * 2) + 10, currentY);
   doc.text('Head of Department (HOD)', 14 + (colWidth * 2) + 10, currentY + 4);
   doc.setFont('helvetica', 'normal');
-  doc.text('Dr. Sandeep (Approval Stamp)', 14 + (colWidth * 2) + 10, currentY + 8);
+  doc.text('Dr. D.C. Dhubkarya (Approval Stamp)', 14 + (colWidth * 2) + 10, currentY + 8);
 
   // Save the PDF
   const sanitizedTitle = (group.groupName || 'Project').replace(/[^a-zA-Z0-9]/g, '_');
