@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import logoImg from '../assets/logo.jpg';
-import { 
-  ShieldCheck, 
-  User, 
-  Users, 
-  PlusCircle, 
-  LogOut, 
+import {
+  ShieldCheck,
+  User,
+  Users,
+  PlusCircle,
+  LogOut,
   Search,
   Lock,
   Award,
@@ -16,7 +16,7 @@ import {
   Clock
 } from 'lucide-react';
 
-export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, setSearchTerm, activeFilter, setActiveFilter }) => {
+export const Navbar = ({ onOpenCreateGroup, onOpenLogin, onOpenRoster, groups, searchTerm, setSearchTerm, activeFilter, setActiveFilter }) => {
   const { currentUser, isAuthenticated, logout, isFaculty, isHOD } = useAuth();
   const [showUserDropdown, setShowUserDropdown] = useState(false);
 
@@ -24,12 +24,12 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
-      
+
       {/* Top Formal Institutional Banner */}
       <div className="bg-[#071f3a] text-white text-[11px] px-4 py-1.5 border-b border-[#d4af37]">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
-            <span className="font-bold tracking-wider text-slate-100">DRONACHARYA COLLEGE OF ENGINEERING</span>
+            <span className="font-bold tracking-wider text-slate-100">BUNDELKHAND INSTITUTE OF ENGINEERING AND TECHNOLOGY, JHANSI</span>
             <span className="text-slate-500">•</span>
             <span className="text-amber-300 font-medium hidden md:inline">Department of Research & Innovation</span>
             <span className="text-slate-500 hidden md:inline">•</span>
@@ -53,23 +53,23 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
 
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-4">
-          
+        <div className="flex items-center justify-between h-16 gap-2 sm:gap-4">
+
           {/* Logo & Formal Portal Title */}
-          <div 
-            className="flex items-center space-x-3 cursor-pointer select-none" 
+          <div
+            className="flex items-center space-x-3 cursor-pointer select-none"
             onClick={() => setActiveFilter('all')}
           >
             <div className="relative w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-[#071f3a] to-blue-600 shadow-md flex-shrink-0">
-              <img 
-                src={logoImg} 
-                alt="DRONACHARYA Logo" 
+              <img
+                src={logoImg}
+                alt="DRONACHARYA Logo"
                 className="w-full h-full object-cover rounded-full bg-white"
               />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="text-base sm:text-lg font-extrabold text-[#071f3a] tracking-tight font-display">
+                <span className="text-xs sm:text-lg font-extrabold text-[#071f3a] tracking-tight font-display">
                   DRONACHARYA <span className="text-blue-700">R&D LAB MANAGMENT</span>
                 </span>
                 <span className="bg-slate-100 text-slate-700 border border-slate-300 text-[10px] font-bold px-2 py-0.5 rounded uppercase tracking-wider hidden sm:inline-block">
@@ -94,7 +94,7 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
                 className="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 hover:bg-slate-100/80 focus:bg-white border border-slate-200 focus:border-blue-600 rounded-xl outline-none transition placeholder:text-slate-400"
               />
               {searchTerm && (
-                <button 
+                <button
                   onClick={() => setSearchTerm('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-400 hover:text-slate-600"
                 >
@@ -105,7 +105,17 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
           </div>
 
           {/* Actions & Formal User State */}
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            {/* Faculty / HOD Email Whitelist Settings */}
+            <button
+              onClick={onOpenRoster}
+              title="Authorized Faculty / HOD Emails Whitelist"
+              className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-amber-300/80 bg-amber-50 hover:bg-amber-100/80 text-amber-900 transition shadow-2xs"
+            >
+              <ShieldCheck className="w-4 h-4 text-amber-600" />
+              <span className="hidden lg:inline">Faculty Roster</span>
+            </button>
+
             {/* Register New Project Group Button */}
             <button
               onClick={onOpenCreateGroup}
@@ -113,7 +123,7 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
             >
               <PlusCircle className="w-4 h-4 text-amber-400" />
               <span className="hidden sm:inline">Register Project Group</span>
-              <span className="sm:hidden">New Group</span>
+              <span className="sm:hidden">New</span>
             </button>
 
             {/* Authenticated User / Sign-In Button */}
@@ -143,7 +153,7 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
 
                 {/* Dropdown Menu */}
                 {showUserDropdown && (
-                  <div 
+                  <div
                     className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in zoom-in-95 duration-100"
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -167,6 +177,17 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
                     </div>
 
                     <div className="p-2 space-y-1">
+                      <button
+                        onClick={() => {
+                          setShowUserDropdown(false);
+                          onOpenRoster();
+                        }}
+                        className="w-full flex items-center space-x-2 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-100 text-left transition"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+                        <span>Manage Faculty/HOD Whitelist</span>
+                      </button>
+
                       <button
                         onClick={() => {
                           setShowUserDropdown(false);
@@ -198,7 +219,8 @@ export const Navbar = ({ onOpenCreateGroup, onOpenLogin, groups, searchTerm, set
                 className="inline-flex items-center space-x-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-300 hover:border-slate-400 bg-white text-slate-800 transition shadow-xs"
               >
                 <Lock className="w-3.5 h-3.5 text-blue-700" />
-                <span>Identity Sign-In</span>
+                <span className="hidden sm:inline">Identity Sign-In</span>
+                <span className="sm:hidden">Sign In</span>
               </button>
             )}
 

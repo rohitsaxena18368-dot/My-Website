@@ -2,35 +2,35 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { storage } from '../services/storage';
 import logoImg from '../assets/logo.jpg';
-import { 
-  X, 
-  Users, 
-  Cpu, 
-  Clock, 
-  FileText, 
-  PlayCircle, 
-  Plus, 
-  RotateCw, 
-  Trash2, 
-  ShieldAlert, 
-  ShieldCheck, 
-  CheckCircle2, 
-  AlertCircle, 
-  Calendar, 
-  LogIn, 
-  LogOut, 
-  ExternalLink, 
-  Edit3, 
-  Save, 
+import {
+  X,
+  Users,
+  Cpu,
+  Clock,
+  FileText,
+  PlayCircle,
+  Plus,
+  RotateCw,
+  Trash2,
+  ShieldAlert,
+  ShieldCheck,
+  CheckCircle2,
+  AlertCircle,
+  Calendar,
+  LogIn,
+  LogOut,
+  ExternalLink,
+  Edit3,
+  Save,
   Video,
   Info
 } from 'lucide-react';
 import { generateProjectSummaryPdf } from '../services/pdfGenerator';
 
-export const GroupDetailModal = ({ 
-  group, 
-  isOpen, 
-  onClose, 
+export const GroupDetailModal = ({
+  group,
+  isOpen,
+  onClose,
   onUpdateGroup,
   onAddComponent,
   onReplaceComponent,
@@ -39,11 +39,19 @@ export const GroupDetailModal = ({
   onCheckOut,
   onCompleteProject,
   onEliminateGroup,
-  onRestoreGroup
+  onRestoreGroup,
+  onApproveGroup,
+  onRejectGroup
 }) => {
   const { currentUser, isFaculty, isHOD, canEliminate, isLeaderOf } = useAuth();
 
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'components' | 'attendance' | 'video' | 'faculty'
+
+  // Approval Modals
+  const [showApproveModal, setShowApproveModal] = useState(false);
+  const [approvalRemarks, setApprovalRemarks] = useState('Proposal approved for hardware laboratory prototyping & fabrication.');
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectionReason, setRejectionReason] = useState('');
 
   // Edit Mode for Leader
   const [isEditingOverview, setIsEditingOverview] = useState(false);
@@ -99,7 +107,22 @@ export const GroupDetailModal = ({
   const userIsLeader = isLeaderOf(group);
   const isCompleted = group.status === 'completed';
   const isEliminated = group.status === 'eliminated';
-  const canPerformLabAction = !isCompleted && !isEliminated;
+  const isPendingApproval = group.status === 'pending-approval';
+  const isRejected = group.status === 'rejected';
+  const canPerformLabAction = !isCompleted && !isEliminated && !isPendingApproval && !isRejected;
+
+  const handleApproveSubmit = (e) => {
+    e.preventDefault();
+    if (onApproveGroup) onApproveGroup(group.id, approvalRemarks.trim());
+    setShowApproveModal(false);
+  };
+
+  const handleRejectSubmit = (e) => {
+    e.preventDefault();
+    if (!rejectionReason.trim()) return;
+    if (onRejectGroup) onRejectGroup(group.id, rejectionReason.trim());
+    setShowRejectModal(false);
+  };
 
   // Handlers for Overview Edit
   const handleSaveOverview = () => {
@@ -257,7 +280,7 @@ export const GroupDetailModal = ({
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
       <div className="relative bg-white rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden border border-slate-200 animate-in fade-in zoom-in-95 duration-200">
-        
+
         {/* Modal Top Ribbon & Header */}
         <div className="bg-[#071f3a] text-white p-6 relative flex-shrink-0 border-b-2 border-[#d4af37]">
           <button
@@ -285,7 +308,17 @@ export const GroupDetailModal = ({
                   </span>
                 )}
 
-                {isCompleted ? (
+                {isPendingApproval ? (
+                  <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40 animate-pulse">
+                    <Clock className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Awaiting Faculty / HOD Approval</span>
+                  </span>
+                ) : isRejected ? (
+                  <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">
+                    <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+                    <span>Application Rejected</span>
+                  </span>
+                ) : isCompleted ? (
                   <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Project Completed & Certified</span>
@@ -298,7 +331,7 @@ export const GroupDetailModal = ({
                 ) : (
                   <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/30">
                     <Clock className="w-3.5 h-3.5 text-sky-400" />
-                    <span>Prototyping In-Progress</span>
+                    <span>Approved & Prototyping</span>
                   </span>
                 )}
               </div>
@@ -328,6 +361,66 @@ export const GroupDetailModal = ({
               <span>Download Official PDF Summary Report</span>
             </button>
           </div>
+
+          {/* Pending Faculty / HOD Approval Banner */}
+          {isPendingApproval && (
+            <div className="mt-4 p-4 rounded-2xl bg-amber-500/15 border border-amber-400/40 text-amber-100 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+              <div className="space-y-1">
+                <div className="flex items-center space-x-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+                  <span className="font-bold text-amber-300 text-sm">
+                    Project Group Registration Application Awaiting Faculty / HOD Approval
+                  </span>
+                </div>
+                <p className="text-slate-300 text-[11px] leading-relaxed">
+                  Submitted by Group Leader: <strong className="text-white">{group.leader.name}</strong> ({group.leader.rollNo}) on {group.approval?.submittedAt || group.createdAt}.
+                  Laboratory prototyping, component requisition, and attendance check-in will be activated once approved.
+                </p>
+              </div>
+
+              {canEliminate && (
+                <div className="flex items-center space-x-2 flex-shrink-0 pt-2 sm:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowRejectModal(true)}
+                    className="px-3.5 py-2 bg-rose-600/80 hover:bg-rose-600 text-white font-bold text-xs rounded-xl shadow-xs transition"
+                  >
+                    Reject Application
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowApproveModal(true)}
+                    className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs rounded-xl shadow-md transition flex items-center gap-1.5"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-slate-950" />
+                    <span>Approve Group Application</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Approved Notice */}
+          {group.status === 'in-progress' && group.approval?.approvedBy && (
+            <div className="mt-3 p-2.5 rounded-xl bg-emerald-950/60 border border-emerald-500/30 text-emerald-200 text-xs flex flex-wrap items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                <span>Officially Approved by: <strong className="text-white">{group.approval.approvedBy}</strong> ({group.approval.approvedRole}) on {group.approval.approvedAt}</span>
+              </span>
+              {group.approval.remarks && <span className="text-[11px] text-emerald-300 italic">"{group.approval.remarks}"</span>}
+            </div>
+          )}
+
+          {/* Rejection Notice */}
+          {isRejected && group.approval && (
+            <div className="mt-3 p-3 bg-rose-950/80 border border-rose-500/40 rounded-xl text-rose-200 text-xs flex items-start gap-2">
+              <ShieldAlert className="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <span className="font-bold">Application Declined: </span>
+                <span>Declined by {group.approval.rejectedBy} on {group.approval.rejectedAt}. Reason: "{group.approval.rejectionReason}"</span>
+              </div>
+            </div>
+          )}
 
           {/* Elimination Banner if eliminated */}
           {isEliminated && group.elimination && (
@@ -485,8 +578,8 @@ export const GroupDetailModal = ({
                   <form onSubmit={handleAddMember} className="mb-4 p-4 bg-blue-50/50 rounded-2xl border border-blue-200 space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-blue-900">Add New Team Member (Leader Privilege)</span>
-                      <button 
-                        type="button" 
+                      <button
+                        type="button"
                         onClick={() => setShowAddMember(false)}
                         className="text-slate-400 hover:text-slate-600"
                       >
@@ -618,7 +711,7 @@ export const GroupDetailModal = ({
           {/* TAB 2: COMPONENTS INVENTORY & STRICT MANAGEMENT */}
           {activeTab === 'components' && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              
+
               {/* Lab Rule Alert Bar */}
               <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-2xl text-xs text-amber-900 flex items-start gap-3">
                 <ShieldAlert className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
@@ -627,7 +720,7 @@ export const GroupDetailModal = ({
                     Strict Component Tracking Protocol (कम्पोनेंट नियम)
                   </strong>
                   <span>
-                    Ek baar component add hone ke baad group use hata nahi sakta, keval naye add ya replace kar sakta hai. 
+                    Ek baar component add hone ke baad group use hata nahi sakta, keval naye add ya replace kar sakta hai.
                     Components ko ELIMINATE keval Faculty ya HOD kar sakte hain. Sabhi actions ka audit log public rehta hai.
                   </span>
                 </div>
@@ -640,7 +733,7 @@ export const GroupDetailModal = ({
                   <p className="text-xs text-slate-500">Complete bill of materials tracked by R&D lab store.</p>
                 </div>
 
-                {!isCompleted && !isEliminated && (
+                {!isCompleted && !isEliminated && (userIsLeader || canEliminate) && (
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={() => setShowAddComponent(true)}
@@ -908,8 +1001,8 @@ export const GroupDetailModal = ({
                           </td>
                           <td className="py-2.5 px-3 text-right">
                             <div className="inline-flex items-center space-x-1 justify-end">
-                              {/* Replace button (available for active components) */}
-                              {isActive && !isCompleted && !isEliminated && (
+                              {/* Replace button (available for Leader or Faculty/HOD) */}
+                              {isActive && !isCompleted && !isEliminated && (userIsLeader || canEliminate) && (
                                 <button
                                   type="button"
                                   onClick={() => setReplaceTarget(comp)}
@@ -988,7 +1081,7 @@ export const GroupDetailModal = ({
           {/* TAB 3: LAB ENTRY & EXIT TRACKER */}
           {activeTab === 'attendance' && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              
+
               {/* Lab Status & Action Card */}
               <div className="p-5 rounded-2xl border bg-gradient-to-r from-slate-900 to-dronacharya-900 text-white flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -1001,8 +1094,8 @@ export const GroupDetailModal = ({
                     </h3>
                   </div>
                   <p className="text-xs text-slate-300 mt-0.5">
-                    {canPerformLabAction 
-                      ? 'Record entry and exit times for every lab session until project completion.' 
+                    {canPerformLabAction
+                      ? 'Record entry and exit times for every lab session until project completion.'
                       : 'Project is marked finished or eliminated. Lab entry is closed.'}
                   </p>
                 </div>
@@ -1212,7 +1305,7 @@ export const GroupDetailModal = ({
           {/* TAB 4: PROJECT COMPLETION & VIDEO DEMONSTRATION */}
           {activeTab === 'video' && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              
+
               {/* Project Status Banner */}
               <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
                 <div>
@@ -1371,7 +1464,7 @@ export const GroupDetailModal = ({
           {/* TAB 5: FACULTY & HOD CONTROLS */}
           {activeTab === 'faculty' && canEliminate && (
             <div className="space-y-6 animate-in fade-in duration-150">
-              
+
               <div className="p-4 bg-amber-500/10 border border-amber-300 rounded-2xl text-xs text-amber-950 flex items-start gap-3">
                 <ShieldCheck className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
                 <div>
@@ -1439,6 +1532,102 @@ export const GroupDetailModal = ({
                     </div>
                   </form>
                 )}
+              </div>
+            </div>
+          )}
+
+          {/* Modal for Approving Group Proposal */}
+          {showApproveModal && (
+            <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-300 space-y-3 my-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-emerald-950">Faculty / HOD Official Approval Stamp</span>
+                  <p className="text-[11px] text-emerald-800">
+                    Approving project proposal: <strong>{group.projectTitle}</strong>. Group will officially form and enter Active Prototyping status.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setShowApproveModal(false)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-emerald-950 mb-1">
+                  Approval Remarks / Department Notes:
+                </label>
+                <input
+                  type="text"
+                  value={approvalRemarks}
+                  onChange={(e) => setApprovalRemarks(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white border border-emerald-300 rounded-lg outline-none focus:border-emerald-600"
+                  placeholder="e.g. Approved for hardware fabrication under lab supervision."
+                />
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowApproveModal(false)}
+                  className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleApproveSubmit}
+                  className="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-md flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-white" />
+                  <span>Officially Approve & Form Group</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Modal for Rejecting Group Proposal */}
+          {showRejectModal && (
+            <div className="p-4 bg-rose-50 rounded-2xl border border-rose-300 space-y-3 my-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-rose-950">Decline / Reject Project Proposal</span>
+                  <p className="text-[11px] text-rose-800">
+                    Rejecting application for: <strong>{group.projectTitle}</strong>. Students will be notified with this reason.
+                  </p>
+                </div>
+                <button type="button" onClick={() => setShowRejectModal(false)} className="text-slate-400 hover:text-slate-600">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-rose-950 mb-1">
+                  Reason for Rejection *
+                </label>
+                <input
+                  type="text"
+                  value={rejectionReason}
+                  onChange={(e) => setRejectionReason(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white border border-rose-300 rounded-lg outline-none focus:border-rose-600"
+                  placeholder="e.g. Scope lacks original engineering innovation / Insufficient safety precautions."
+                  required
+                />
+              </div>
+
+              <div className="flex justify-end space-x-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowRejectModal(false)}
+                  className="px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-200 rounded-lg"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleRejectSubmit}
+                  className="px-4 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-md"
+                >
+                  Confirm Rejection
+                </button>
               </div>
             </div>
           )}

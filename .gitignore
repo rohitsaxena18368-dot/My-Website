@@ -1,2 +1,17 @@
+# Dependencies
 node_modules/
+
+# Production build
 dist/
+dist_ready.zip
+*.zip
+
+# Binaries
+*.exe
+cloudflared.exe
+
+# Env & OS
+.env
+.env.local
+.DS_Store
+Thumbs.db
