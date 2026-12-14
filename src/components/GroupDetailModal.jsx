@@ -50,8 +50,14 @@ export const GroupDetailModal = ({
   // Approval Modals
   const [showApproveModal, setShowApproveModal] = useState(false);
   const [approvalRemarks, setApprovalRemarks] = useState('Proposal approved for hardware laboratory prototyping & fabrication.');
+  const [approvalPassword, setApprovalPassword] = useState('');
+  const [approvalError, setApprovalError] = useState('');
+  const [approvalSubmitting, setApprovalSubmitting] = useState(false);
   const [showRejectModal, setShowRejectModal] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
+  const [rejectionPassword, setRejectionPassword] = useState('');
+  const [rejectionError, setRejectionError] = useState('');
+  const [rejectionSubmitting, setRejectionSubmitting] = useState(false);
 
   // Edit Mode for Leader
   const [isEditingOverview, setIsEditingOverview] = useState(false);
@@ -111,17 +117,39 @@ export const GroupDetailModal = ({
   const isRejected = group.status === 'rejected';
   const canPerformLabAction = !isCompleted && !isEliminated && !isPendingApproval && !isRejected;
 
-  const handleApproveSubmit = (e) => {
+  const handleApproveSubmit = async (e) => {
     e.preventDefault();
-    if (onApproveGroup) onApproveGroup(group.id, approvalRemarks.trim());
-    setShowApproveModal(false);
+    setApprovalError('');
+    setApprovalSubmitting(true);
+    try {
+      if (onApproveGroup) {
+        await onApproveGroup(group.id, approvalRemarks.trim(), approvalPassword);
+      }
+      setApprovalPassword('');
+      setShowApproveModal(false);
+    } catch (error) {
+      setApprovalError(error.message);
+    } finally {
+      setApprovalSubmitting(false);
+    }
   };
 
-  const handleRejectSubmit = (e) => {
+  const handleRejectSubmit = async (e) => {
     e.preventDefault();
     if (!rejectionReason.trim()) return;
-    if (onRejectGroup) onRejectGroup(group.id, rejectionReason.trim());
-    setShowRejectModal(false);
+    setRejectionError('');
+    setRejectionSubmitting(true);
+    try {
+      if (onRejectGroup) {
+        await onRejectGroup(group.id, rejectionReason.trim(), rejectionPassword);
+      }
+      setRejectionPassword('');
+      setShowRejectModal(false);
+    } catch (error) {
+      setRejectionError(error.message);
+    } finally {
+      setRejectionSubmitting(false);
+    }
   };
 
   // Handlers for Overview Edit
@@ -1564,6 +1592,25 @@ export const GroupDetailModal = ({
                 />
               </div>
 
+              <div>
+                <label htmlFor="approval-password" className="block text-[11px] font-semibold text-emerald-950 mb-1">
+                  Approval Password *
+                </label>
+                <input
+                  id="approval-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={approvalPassword}
+                  onChange={(event) => setApprovalPassword(event.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white border border-emerald-300 rounded-lg outline-none focus:border-emerald-600"
+                  required
+                />
+              </div>
+
+              {approvalError && (
+                <p role="alert" className="text-xs font-semibold text-rose-700">{approvalError}</p>
+              )}
+
               <div className="flex justify-end space-x-2 pt-1">
                 <button
                   type="button"
@@ -1574,11 +1621,12 @@ export const GroupDetailModal = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleApproveSubmit}
-                  className="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-md flex items-center gap-1.5"
+                  onClick={(event) => void handleApproveSubmit(event)}
+                  disabled={approvalSubmitting || !approvalPassword}
+                  className="px-4 py-1.5 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg shadow-md flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4 text-white" />
-                  <span>Officially Approve & Form Group</span>
+                  <span>{approvalSubmitting ? 'Verifying...' : 'Officially Approve & Form Group'}</span>
                 </button>
               </div>
             </div>
@@ -1613,6 +1661,25 @@ export const GroupDetailModal = ({
                 />
               </div>
 
+              <div>
+                <label htmlFor="rejection-password" className="block text-[11px] font-semibold text-rose-950 mb-1">
+                  Approval Password *
+                </label>
+                <input
+                  id="rejection-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={rejectionPassword}
+                  onChange={(event) => setRejectionPassword(event.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white border border-rose-300 rounded-lg outline-none focus:border-rose-600"
+                  required
+                />
+              </div>
+
+              {rejectionError && (
+                <p role="alert" className="text-xs font-semibold text-rose-700">{rejectionError}</p>
+              )}
+
               <div className="flex justify-end space-x-2 pt-1">
                 <button
                   type="button"
@@ -1623,10 +1690,11 @@ export const GroupDetailModal = ({
                 </button>
                 <button
                   type="button"
-                  onClick={handleRejectSubmit}
-                  className="px-4 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white rounded-lg shadow-md"
+                  onClick={(event) => void handleRejectSubmit(event)}
+                  disabled={rejectionSubmitting || !rejectionReason.trim() || !rejectionPassword}
+                  className="px-4 py-1.5 text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded-lg shadow-md"
                 >
-                  Confirm Rejection
+                  {rejectionSubmitting ? 'Verifying...' : 'Confirm Rejection'}
                 </button>
               </div>
             </div>
