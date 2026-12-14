@@ -114,7 +114,7 @@ export const LoginModal = ({ isOpen, onClose, onOpenRoster }) => {
         {/* Configuration Notice Bar */}
         <div className="bg-slate-100 border-b border-slate-200 px-6 py-2.5 flex items-center justify-between text-xs">
           <span className="text-slate-600 text-[11.5px]">
-            Faculty / HOD Email Roster Configure करना चाहते हैं?
+            Would you like to configure the Faculty / HOD email roster?
           </span>
           {onOpenRoster && (
             <button
@@ -177,8 +177,8 @@ export const LoginModal = ({ isOpen, onClose, onOpenRoster }) => {
                 </div>
                 <p className="text-[11px] text-slate-600">
                   {recognizedRole.role === 'hod'
-                    ? "विभागाध्यक्ष (HOD) - Dr. D.C. Dhubkarya: Group Proposals Approve/Reject करना, Group Eliminate करना, और किसी भी group के Components हटाने का पूर्ण अधिकार।"
-                    : "फैकल्टी गाइड (Faculty Guide) - Dr. Shahnaj Ayub: Group Proposals Review & Approve करना, Group Eliminate करना, और Components हटाने का अधिकार।"}
+                    ? 'Head of Department (HOD) - Dr. D.C. Dhubkarya: Can approve or reject group proposals, eliminate groups, and remove components.'
+                    : 'Faculty Guide - Dr. Shahnaj Ayub: Can review and approve group proposals, eliminate groups, and remove components.'}
                 </p>
               </div>
             </div>
@@ -186,7 +186,7 @@ export const LoginModal = ({ isOpen, onClose, onOpenRoster }) => {
             <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 <GraduationCap className="w-4 h-4 text-blue-600 flex-shrink-0" />
-                <span>विद्यार्थी अकाउंट (Student Portal Access)</span>
+                <span>Student Account (Student Portal Access)</span>
               </div>
               <span className="text-[10px] text-slate-500 font-medium">
                 Standard Student Permissions

@@ -39,14 +39,14 @@ export const FacultyRosterModal = ({ isOpen, onClose }) => {
 
     const cleanEmail = newEmail.trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
-      setErrorMsg('कृपया वैध ईमेल आईडी दर्ज करें (e.g. professor@bietjhs.ac.in)');
+      setErrorMsg('Please enter a valid email address (e.g. professor@bietjhs.ac.in).');
       return;
     }
 
     const currentList = activeTab === 'hod' ? roster.hodEmails : roster.facultyEmails;
     const exists = currentList.some(item => item.email.toLowerCase() === cleanEmail);
     if (exists) {
-      setErrorMsg(`यह ईमेल (${cleanEmail}) पहले से ही ${activeTab.toUpperCase()} लिस्ट में मौजूद है!`);
+      setErrorMsg(`This email (${cleanEmail}) is already in the ${activeTab.toUpperCase()} list.`);
       return;
     }
 
@@ -68,7 +68,7 @@ export const FacultyRosterModal = ({ isOpen, onClose }) => {
     storage.saveFacultyRoster(updatedRoster);
     setNewEmail('');
     setNewName('');
-    showFeedback(`✅ ${cleanEmail} को ${activeTab.toUpperCase()} के रूप में सफलतापूर्वक जोड़ दिया गया!`);
+    showFeedback(`✅ ${cleanEmail} was added as ${activeTab.toUpperCase()}.`);
   };
 
   const handleRemoveEmail = (type, emailToRemove) => {
@@ -82,14 +82,14 @@ export const FacultyRosterModal = ({ isOpen, onClose }) => {
 
     setRoster(updatedRoster);
     storage.saveFacultyRoster(updatedRoster);
-    showFeedback(`🗑️ ${emailToRemove} हटा दिया गया।`);
+    showFeedback(`🗑️ ${emailToRemove} was removed.`);
   };
 
   const handleResetDefaults = () => {
-    if (window.confirm("क्या आप अधिकृत फैकल्टी और एचओडी ईमेल लिस्ट को डिफ़ॉल्ट पर रीसेट करना चाहते हैं?")) {
+    if (window.confirm('Reset the authorized Faculty and HOD email lists to their defaults?')) {
       setRoster(DEFAULT_FACULTY_ROSTER);
       storage.saveFacultyRoster(DEFAULT_FACULTY_ROSTER);
-      showFeedback("🔄 लिस्ट को डिफ़ॉल्ट ईमेल पर रीसेट कर दिया गया है।");
+      showFeedback('🔄 The lists were reset to the default email addresses.');
     }
   };
 
@@ -118,7 +118,7 @@ export const FacultyRosterModal = ({ isOpen, onClose }) => {
                 Authorized Faculty &amp; HOD Email Whitelist
               </h2>
               <p className="text-xs text-slate-300">
-                प्राध्यापक एवं विभागाध्यक्ष अधिकृत ईमेल प्रबंधन (BIET Jhansi)
+                Manage authorized Faculty and HOD email addresses (BIET Jhansi)
               </p>
             </div>
           </div>
@@ -128,9 +128,9 @@ export const FacultyRosterModal = ({ isOpen, onClose }) => {
         <div className="bg-amber-50 border-b border-amber-200 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
           <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
           <div className="leading-relaxed text-[11.5px]">
-            <strong>सुरक्षा नियम (Security Protocol):</strong> आप यहाँ जितने भी फैकल्टी या HOD के ईमेल डालेंगे,
-            वेबसाइट केवल <strong>उन्हें ही Group Approval, Group Eliminate</strong> और <strong>Components हटाने</strong> का अधिकार देगी।
-            बाकी अन्य ईमेल वाले विद्यार्थी (Group Leader) केवल अपने प्रोजेक्ट में Component <strong>Add या Replace</strong> कर सकेंगे।
+            <strong>Security Protocol:</strong> Faculty and HOD email addresses added here will be granted permission to
+            <strong> approve or reject groups, eliminate groups</strong>, and <strong>remove components</strong>.
+            Other users can only <strong>add or replace components</strong> in their own projects.
           </div>
         </div>
 
@@ -217,7 +217,7 @@ export const FacultyRosterModal = ({ isOpen, onClose }) => {
 
             <div className="flex items-center justify-between pt-1">
               <span className="text-[11px] text-slate-500">
-                इस ईमेल से लॉग इन करने पर वेबसाइट इन्हें तुरंत {activeTab.toUpperCase()} पहचान लेगी।
+                Users signing in with this email will be recognized as {activeTab.toUpperCase()}.
               </span>
               <button
                 type="submit"
